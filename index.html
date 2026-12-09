@@ -300,7 +300,9 @@ function draw(){
 function loop(ts){if(!st||st.over)return;var dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;if(!st.paused)update(dt);draw();if(!st.over)raf=requestAnimationFrame(loop);}
 
 /* ---------- chaves ---------- */
-function flip(j){if(!st||st.paused||st.over||mode!=='game')return;if(headNear(j)){SFX.no();return;}sws[j]=sws[j]?0:1;SFX.sw();}
+function flip(j){if(!st||st.paused||st.over||mode!=='game')return;sws[j]=sws[j]?0:1;var o=OUT[j][sws[j]?1:0];
+ /* o toque sempre vale: trem ainda antes da chave pega o novo desvio; trem que acabou de passar (até 22px) também é redirecionado */
+ st.trains.forEach(function(t){var pt=t.prev&&TO[t.prev];if(pt&&pt[0]==='sw'&&pt[1]===j&&t.d<22&&t.seg!==o&&OUT[j].indexOf(t.seg)>=0)t.seg=o;});SFX.sw();}
 function onTap(e){if(mode!=='game'||!st||st.paused)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,bj=null,bd=38;
  Object.keys(SWP).forEach(function(j){var d=Math.hypot(x-SWP[j][0],y-SWP[j][1]);if(d<bd){bd=d;bj=j;}});if(bj)flip(bj);}
 stage.addEventListener('pointerdown',function(e){if(e.target.closest('button,select,.screen'))return;e.preventDefault();onTap(e);});
@@ -352,7 +354,7 @@ function showResult(){
  send(0);
 }
 labels();
-window.__tc={st:function(){return st;},sws:sws,SEG:function(){return SEG;},TO:TO};
+window.__tc={SWP:function(){return SWP;},st:function(){return st;},sws:sws,SEG:function(){return SEG;},TO:TO};
 })();
 
 </script>
