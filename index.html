@@ -94,7 +94,7 @@ select{width:100%;padding:13px;margin-top:8px;background:var(--card);color:var(-
 
  <section class="screen" id="sel">
   <h2>⚡ Disputa</h2>
-  <div class="rules">6 níveis, trens cada vez mais rápidos, uns 4 minutos. Trem na estação da cor certa: <b>+10</b> (combo até <b>×3</b>). Estação errada: perde uma vida ❤. <br>🏆 <b>O 1º lugar do ranking ganha um prêmio em Pix!</b></div>
+  <div class="rules">O nível vai subindo (até 12): mais trens e cada vez mais rápidos, até acabarem as vidas. Trem na estação da cor certa: <b>+10</b> (combo até <b>×3</b>). Estação errada: perde uma vida ❤. <br>🏆 <b>O 1º lugar do ranking ganha um prêmio em Pix!</b></div>
   <select id="turma"><option value="">escolha a sua turma</option></select>
   <select id="aluno" disabled><option value="">escolha o seu nome</option></select>
   <button class="btn y" id="selGo">▶ Começar</button>
@@ -212,7 +212,7 @@ function ftxt(x,y,t,c){FT.push({x:x,y:y,t:t,c:c,l:1});}
 function flash(){var f=$('flash');f.style.transition='none';f.style.opacity='.9';void f.offsetWidth;f.style.transition='opacity .5s';f.style.opacity='0';}
 
 /* ---------- níveis ---------- */
-var NT=[4,5,6,7,8,9],NC=[2,3,4,5,6,6],SPEED=[32,35,38,41,44,47],INTV=[4.6,4.3,4.0,3.7,3.5,3.3],NL=6;
+var NT=[4,5,6,7,8,9,10,11,12,13,14,15],NC=[2,3,4,5,6,6,6,6,6,6,6,6],SPEED=[32,35,38,41,44,47,50,52,54,56,58,60],INTV=[4.6,4.3,4.0,3.7,3.5,3.3,3.0,2.9,2.8,2.7,2.6,2.5],NL=12;
 var st=null,raf=0,last=0,mode='home',training=false,aluno=null,aname='';
 function newState(){return{lv:0,score:0,hearts:3,combo:0,ok:0,err:0,trens:0,done:0,phase:'banner',pt:0,sp:0,queue:[],trains:[],stCol:[0,1,2,3,4,5],flashSt:[0,0,0,0,0,0],over:false,paused:false,t:0,time:0};}
 function drawHearts(){var h='';for(var i=0;i<3;i++)h+='<i class="'+(i<st.hearts?'':'off')+'">♥</i>';$('hearts').innerHTML=h;}
@@ -341,11 +341,11 @@ function drawTeams(el,l){if(!l){el.innerHTML='<div class="small">carregando…</
 function loadBoards(me,re,te){drawRank(re,me,null);drawTeams(te,null);rpc('qc_ranking',{p_limite:30}).then(function(l){drawRank(re,me,l);}).catch(function(){re.innerHTML='<div class="small">sem conexão com o ranking</div>';});rpc('qc_placar_turmas').then(function(l){drawTeams(te,l);}).catch(function(){te.innerHTML='';});}
 function showResult(){
  setGameUI(false);show('res');SFX.win();var s=st,aid=aluno;
- $('rTitle').textContent=s.hearts>0?'Viagem completa!':'Fim da linha!';$('rPts').textContent=s.score;$('rOk').textContent=s.ok+'/'+s.trens;$('rErr').textContent=s.err;
+ $('rTitle').textContent=s.hearts>0?'Todos os 12 níveis!':'Fim da linha! Nível '+(s.lv+1);$('rPts').textContent=s.score;$('rOk').textContent=s.ok+'/'+s.trens;$('rErr').textContent=s.err;
  $('rPix').style.display=training?'none':'';
  if(training){$('rMsg').textContent='treino: a nota não vai para o ranking.';$('rRank').innerHTML='';$('rTeams').innerHTML='';return;}
  $('rMsg').textContent='enviando a sua nota…';drawRank($('rRank'),aid,null);drawTeams($('rTeams'),null);
- function send(n){rpc('qc_enviar',{p_aluno:aid,p_pontos:Math.min(1500,s.score),p_erros:Math.min(50,s.err),p_trens:Math.min(80,s.trens),p_nivel:Math.max(1,Math.min(NL,s.lv+1))}).then(function(pr){$('rMsg').textContent='entrega registrada! protocolo '+(pr||'');
+ function send(n){rpc('qc_enviar',{p_aluno:aid,p_pontos:Math.min(6000,s.score),p_erros:Math.min(50,s.err),p_trens:Math.min(200,s.trens),p_nivel:Math.max(1,Math.min(NL,s.lv+1))}).then(function(pr){$('rMsg').textContent='entrega registrada! protocolo '+(pr||'');
   rpc('qc_ranking',{p_limite:30}).then(function(l){drawRank($('rRank'),aid,l);var me=l.filter(function(x){return x.aluno_id===aid;})[0];if(me)$('rTitle').textContent=me.posicao===1?'Você é o 1º lugar!':(me.posicao<=3?'Pódio! '+me.posicao+'º lugar':'Você está em '+me.posicao+'º');});
   rpc('qc_placar_turmas').then(function(l){drawTeams($('rTeams'),l);});
  }).catch(function(e){if(n<2&&/aguarde/.test(String(e.message))){$('rMsg').textContent='aguardando para enviar…';setTimeout(function(){send(n+1);},21000);}else $('rMsg').textContent='sem conexão: não consegui enviar. Jogue de novo.';});}
