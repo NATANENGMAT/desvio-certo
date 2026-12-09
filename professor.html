@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel do professor · Desvio Certo</title>
+<style>
+:root{--bg:#0D0B22;--cy:#40E0FF;--pk:#FF56CC;--or:#FF984C;--yl:#FFD648;--lm:#8CFF80;--wh:#F4F4FF;--dim:#9690D0;--card:#14123a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--wh);font:15px/1.4 "Segoe UI",system-ui,sans-serif;padding:14px;max-width:900px;margin:0 auto}
+h1{font-size:20px;margin:6px 0 2px;color:var(--cy)}h2{font-size:16px;color:var(--pk);margin:18px 0 8px}
+.sub{color:var(--dim);font-size:12px}
+.card{background:var(--card);border:1px solid rgba(150,144,208,.3);border-radius:10px;padding:12px;margin-top:10px}
+input,button,select{font:inherit;color:var(--wh);background:#1b1850;border:1px solid var(--cy);border-radius:8px;padding:9px 12px}
+button{cursor:pointer}button.y{border-color:var(--yl);color:var(--yl)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi b{display:block;font-size:26px;color:var(--lm)}.kpi span{color:var(--dim);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid rgba(150,144,208,.2);text-align:left}
+th{color:var(--dim);font-weight:600;font-size:12px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--lm)}.no{color:var(--or)}
+.pos{color:var(--yl);font-weight:800}
+.bar{height:8px;background:rgba(150,144,208,.25);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--pk))}
+.tabs button.on{background:var(--cy);color:#0D0B22;font-weight:700}
+#msg{color:var(--or);min-height:20px;margin-top:6px}
+.hide{display:none}
+td:first-child{white-space:nowrap}.mt{display:none}@media(max-width:600px){.mt{display:inline}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}#lista td:nth-child(2),#lista th:nth-child(2),#lista td:nth-child(7),#lista th:nth-child(7),#rank td:nth-child(3),#rank th:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<h1>Painel do professor · Desvio Certo</h1>
+<div class="sub">Quem já fez a Disputa e o ranking atual. Só leitura: não altera nada do jogo dos alunos.</div>
+
+<div id="login" class="card">
+  <div class="row"><input id="chave" type="password" placeholder="chave do professor" autocomplete="off" style="flex:1;min-width:200px">
+  <button class="y" id="entrar">Entrar</button></div>
+  <div id="msg"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="row" style="margin-top:10px;justify-content:space-between">
+    <div class="sub" id="atu">carregando…</div>
+    <div class="row"><button id="rec">↻ Atualizar</button><button id="sair">Sair</button></div>
+  </div>
+  <div class="grid" id="kpis" style="margin-top:10px"></div>
+
+  <h2>Ranking atual</h2>
+  <div class="card"><table id="rank"></table></div>
+
+  <h2>Quem entregou</h2>
+  <div class="row tabs" id="tabs"></div>
+  <div class="row" style="margin-top:8px">
+    <select id="filtro"><option value="todos">todos</option><option value="pend">só pendentes</option><option value="ok">só quem jogou</option></select>
+    <button id="copiar">Copiar lista de pendentes</button><span class="sub" id="cm"></span>
+  </div>
+  <div class="card"><table id="lista"></table></div>
+</div>
+
+<script>
+(function(){
+var SB_URL='https://jzepdmolnoobgbgdavyf.supabase.co',SB_KEY='sb_publishable_wjcJ0tnDxK9ucEu3B3vchQ_CtMn6R8M';
+var $=function(i){return document.getElementById(i);},data=[],turma='todas',chave='',timer=null;
+function tl(t){return String(t).replace('º T','º ');}
+var ORD=['3º T1','3º T2','2º T4'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmt(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
+function hora(t){if(!t)return '';var d=new Date(t);return d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function rpc(fn,a){return fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(a)}).then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return JSON.parse(t);});});}
+function carregar(){
+ return rpc('qt_painel',{p_chave:chave}).then(function(d){data=d;$('login').classList.add('hide');$('app').classList.remove('hide');$('atu').textContent='atualizado às '+new Date().toLocaleTimeString('pt-BR');desenhar();});
+}
+function turmas(){var s=[];data.forEach(function(a){if(s.indexOf(a.turma)<0)s.push(a.turma);});return s.sort(function(a,b){return ORD.indexOf(a)-ORD.indexOf(b);});}
+function desenhar(){
+ var ts=turmas(),tot=data.length,jog=data.filter(function(a){return a.partidas>0;}).length;
+ var k='<div class="card kpi"><b>'+jog+'/'+tot+'</b><span>alunos que jogaram</span></div>';
+ ts.forEach(function(t){var l=data.filter(function(a){return a.turma===t;}),j=l.filter(function(a){return a.partidas>0;}).length;
+  k+='<div class="card kpi"><b>'+j+'/'+l.length+'</b><span>'+esc(tl(t))+'</span><div class="bar"><i style="width:'+Math.round(100*j/l.length)+'%"></i></div></div>';});
+ $('kpis').innerHTML=k;
+ var r=data.filter(function(a){return a.posicao;}).sort(function(a,b){return a.posicao-b.posicao;}).slice(0,15);
+ $('rank').innerHTML=r.length?'<tr><th>#</th><th>Aluno</th><th>Turma</th><th class="n">Pontos</th><th class="n">Erros</th><th class="n">Partidas</th></tr>'+r.map(function(a){return '<tr><td class="pos">'+a.posicao+'º</td><td style="white-space:normal">'+esc(a.nome)+' <span class="sub mt">'+esc(tl(a.turma))+'</span></td><td>'+esc(tl(a.turma))+'</td><td class="n">'+a.pontos+'</td><td class="n">'+a.erros+'</td><td class="n">'+a.partidas+'</td></tr>';}).join(''):'<tr><td class="sub">ninguém jogou ainda</td></tr>';
+ $('tabs').innerHTML=['todas'].concat(ts).map(function(t){return '<button data-t="'+esc(t)+'" class="'+(t===turma?'on':'')+'">'+esc(t==='todas'?t:tl(t))+'</button>';}).join('');
+ [].forEach.call($('tabs').children,function(b){b.onclick=function(){turma=b.dataset.t;desenhar();};});
+ lista();
+}
+function sel(){var f=$('filtro').value;return data.filter(function(a){return(turma==='todas'||a.turma===turma)&&(f==='todos'||(f==='pend'?a.partidas===0:a.partidas>0));});}
+function lista(){
+ var l=sel();
+ $('lista').innerHTML='<tr><th>Aluno</th><th>Turma</th><th>Situação</th><th class="n">Pontos</th><th class="n">Erros</th><th>Última</th></tr>'+l.map(function(a){
+  var ok=a.partidas>0;
+  return '<tr><td>'+esc(a.nome)+' <span class="sub mt">'+esc(tl(a.turma))+'</span></td><td>'+esc(tl(a.turma))+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ jogou ('+a.partidas+'x)':'pendente')+'</td><td class="n">'+(ok?a.pontos:'')+'</td><td class="n">'+(ok?a.erros:'')+'</td><td class="sub">'+hora(a.ultima)+'</td></tr>';}).join('');
+}
+$('filtro').onchange=lista;
+$('copiar').onclick=function(){
+ var t=data.filter(function(a){return a.partidas===0&&(turma==='todas'||a.turma===turma);}),txt=t.map(function(a){return tl(a.turma)+' - '+a.nome;}).join('\n');
+ function ok(){$('cm').textContent=t.length+' pendentes copiados';}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){$('cm').textContent='não deu para copiar';});else $('cm').textContent='não deu para copiar';
+};
+function entrar(){
+ chave=$('chave').value.trim();if(!chave)return;$('msg').textContent='entrando…';
+ carregar().then(function(){$('msg').textContent='';try{sessionStorage.setItem('qpk',chave);}catch(e){}clearInterval(timer);timer=setInterval(function(){carregar().catch(function(){});},30000);})
+ .catch(function(e){$('msg').textContent=/chave/.test(e.message)?'chave incorreta.':'sem conexão.';});
+}
+$('entrar').onclick=entrar;$('chave').addEventListener('keydown',function(e){if(e.key==='Enter')entrar();});
+$('rec').onclick=function(){carregar().catch(function(){$('atu').textContent='falha ao atualizar';});};
+$('sair').onclick=function(){try{sessionStorage.removeItem('qpk');}catch(e){}clearInterval(timer);chave='';$('chave').value='';$('app').classList.add('hide');$('login').classList.remove('hide');};
+try{var s=sessionStorage.getItem('qpk');if(s){$('chave').value=s;entrar();}}catch(e){}
+})();
+</script>
+</body>
+</html>
