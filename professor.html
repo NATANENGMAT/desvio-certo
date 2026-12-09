@@ -91,7 +91,7 @@ function lista(){
  var l=sel();
  $('lista').innerHTML='<tr><th>Aluno</th><th>Turma</th><th>Situação</th><th class="n">Pontos</th><th class="n">Erros</th><th>Última</th></tr>'+l.map(function(a){
   var ok=a.partidas>0;
-  return '<tr><td>'+esc(a.nome)+' <span class="sub mt">'+esc(tl(a.turma))+'</span></td><td>'+esc(tl(a.turma))+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ jogou ('+a.partidas+'x)':'pendente')+'</td><td class="n">'+(ok?a.pontos:'')+'</td><td class="n">'+(ok?a.erros:'')+'</td><td class="sub">'+hora(a.ultima)+'</td></tr>';}).join('');
+  return '<tr><td>'+esc(a.nome)+' <span class="sub mt">'+esc(tl(a.turma))+'</span></td><td>'+esc(tl(a.turma))+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ entregou ('+a.partidas+'x)'+(a.protocolo?' <span class="sub">'+esc(a.protocolo)+'</span>':''):'pendente')+'</td><td class="n">'+(ok?a.pontos:'')+'</td><td class="n">'+(ok?a.erros:'')+'</td><td class="sub">'+hora(a.ultima)+'</td></tr>';}).join('');
 }
 $('filtro').onchange=lista;
 $('copiar').onclick=function(){

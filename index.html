@@ -212,7 +212,7 @@ function ftxt(x,y,t,c){FT.push({x:x,y:y,t:t,c:c,l:1});}
 function flash(){var f=$('flash');f.style.transition='none';f.style.opacity='.9';void f.offsetWidth;f.style.transition='opacity .5s';f.style.opacity='0';}
 
 /* ---------- níveis ---------- */
-var NT=[4,5,6,7,8,9],NC=[2,3,4,5,6,6],SPEED=[46,52,58,64,70,78],INTV=[3.0,2.7,2.4,2.1,1.9,1.7],NL=6;
+var NT=[4,5,6,7,8,9],NC=[2,3,4,5,6,6],SPEED=[46,52,58,64,70,78],INTV=[3.7,3.4,3.1,2.8,2.6,2.4],NL=6;
 var st=null,raf=0,last=0,mode='home',training=false,aluno=null,aname='';
 function newState(){return{lv:0,score:0,hearts:3,combo:0,ok:0,err:0,trens:0,done:0,phase:'banner',pt:0,sp:0,queue:[],trains:[],stCol:[0,1,2,3,4,5],flashSt:[0,0,0,0,0,0],over:false,paused:false,t:0,time:0};}
 function drawHearts(){var h='';for(var i=0;i<3;i++)h+='<i class="'+(i<st.hearts?'':'off')+'">♥</i>';$('hearts').innerHTML=h;}
@@ -260,7 +260,7 @@ function ties(s,col){cx.strokeStyle=col;cx.lineWidth=2.4;cx.lineCap='butt';cx.be
 function track(s,on){var l=s.l||(s.l=offPoly(s,-2.8)),r=s.r||(s.r=offPoly(s,2.8));
  line(s.pts,'rgba(20,58,34,.55)',14);ties(s,on?'#1a4a2b':'#164028');line(l,on?'#c9f7d2':'#0c2415',1.8);line(r,on?'#c9f7d2':'#0c2415',1.8);}
 function behind(t,off){if(t.d>=off)return posAt(SEG[t.seg],t.d-off);if(t.prev){var ps=SEG[t.prev];return posAt(ps,Math.max(0,ps.total-(off-t.d)));}return[180,H-24+(off-t.d)];}
-function car(x,y,ang,kind,col){cx.save();cx.translate(x,y);cx.rotate(ang);cx.strokeStyle=shade(col,.55);cx.lineWidth=1.8;
+function car(x,y,ang,kind,col){cx.save();cx.translate(x,y);cx.rotate(ang);cx.scale(1.4,1.4);cx.strokeStyle=shade(col,.55);cx.lineWidth=1.6;
  if(kind==='eng'){cx.fillStyle=col;rr(-11,-8,22,16,4);cx.fill();cx.stroke();cx.fillStyle=shade(col,.72);rr(-11,-8,8,16,3);cx.fill();cx.fillStyle=shade(col,.55);cx.beginPath();cx.arc(5,0,3,0,6.283);cx.fill();
   cx.fillStyle='#fff7c2';cx.beginPath();cx.arc(11,0,2.6,0,6.283);cx.fill();}
  else{cx.fillStyle=col;rr(-9,-7,18,14,3);cx.fill();cx.stroke();cx.fillStyle=shade(col,.75);cx.fillRect(-9,-1.5,18,3);}
@@ -288,7 +288,7 @@ function draw(){
   if(Math.abs(f)>.05){cx.fillStyle=f>0?'rgba(255,255,255,'+f*.7+')':'rgba(255,40,90,'+Math.abs(f)*.7+')';rr(x-27,y-21,54,42,7);cx.fill();}}
  // trens (locomotiva + 2 vagões)
  st.trains.forEach(function(t){var col=PAL[t.c];cx.globalAlpha=t.fade;
-  var e=behind(t,0),e2=behind(t,3),w1=behind(t,19),w1b=behind(t,22),w2=behind(t,35),w2b=behind(t,38);
+  var e=behind(t,0),e2=behind(t,4),w1=behind(t,27),w1b=behind(t,31),w2=behind(t,48),w2b=behind(t,52);
   cx.strokeStyle=shade(col,.5);cx.lineWidth=2;cx.beginPath();cx.moveTo(e[0],e[1]);cx.lineTo(w2[0],w2[1]);cx.stroke();
   car(w2[0],w2[1],Math.atan2(w2[1]-w2b[1],w2[0]-w2b[0]),'wag',col);car(w1[0],w1[1],Math.atan2(w1[1]-w1b[1],w1[0]-w1b[0]),'wag',col);car(e[0],e[1],Math.atan2(e[1]-e2[1],e[0]-e2[0]),'eng',col);cx.globalAlpha=1;});
  // túnel
@@ -345,7 +345,7 @@ function showResult(){
  $('rPix').style.display=training?'none':'';
  if(training){$('rMsg').textContent='treino: a nota não vai para o ranking.';$('rRank').innerHTML='';$('rTeams').innerHTML='';return;}
  $('rMsg').textContent='enviando a sua nota…';drawRank($('rRank'),aid,null);drawTeams($('rTeams'),null);
- function send(n){rpc('qc_enviar',{p_aluno:aid,p_pontos:Math.min(1500,s.score),p_erros:Math.min(50,s.err),p_trens:Math.min(80,s.trens),p_nivel:Math.max(1,Math.min(NL,s.lv+1))}).then(function(){$('rMsg').textContent='nota enviada!';
+ function send(n){rpc('qc_enviar',{p_aluno:aid,p_pontos:Math.min(1500,s.score),p_erros:Math.min(50,s.err),p_trens:Math.min(80,s.trens),p_nivel:Math.max(1,Math.min(NL,s.lv+1))}).then(function(pr){$('rMsg').textContent='entrega registrada! protocolo '+(pr||'');
   rpc('qc_ranking',{p_limite:30}).then(function(l){drawRank($('rRank'),aid,l);var me=l.filter(function(x){return x.aluno_id===aid;})[0];if(me)$('rTitle').textContent=me.posicao===1?'Você é o 1º lugar!':(me.posicao<=3?'Pódio! '+me.posicao+'º lugar':'Você está em '+me.posicao+'º');});
   rpc('qc_placar_turmas').then(function(l){drawTeams($('rTeams'),l);});
  }).catch(function(e){if(n<2&&/aguarde/.test(String(e.message))){$('rMsg').textContent='aguardando para enviar…';setTimeout(function(){send(n+1);},21000);}else $('rMsg').textContent='sem conexão: não consegui enviar. Jogue de novo.';});}
