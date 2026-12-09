@@ -44,7 +44,7 @@ td:first-child{white-space:nowrap}.mt{display:none}@media(max-width:600px){.mt{d
 <div id="app" class="hide">
   <div class="row" style="margin-top:10px;justify-content:space-between">
     <div class="sub" id="atu">carregando…</div>
-    <div class="row"><button id="rec">↻ Atualizar</button><button id="sair">Sair</button></div>
+    <div class="row"><select id="jogo"><option value="qc">Trem das Cores</option><option value="qt">Trem da Matemática</option></select><button id="rec">↻ Atualizar</button><button id="sair">Sair</button></div>
   </div>
   <div class="grid" id="kpis" style="margin-top:10px"></div>
 
@@ -71,7 +71,7 @@ function fmt(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
 function hora(t){if(!t)return '';var d=new Date(t);return d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
 function rpc(fn,a){return fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(a)}).then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return JSON.parse(t);});});}
 function carregar(){
- return rpc('qt_painel',{p_chave:chave}).then(function(d){data=d;$('login').classList.add('hide');$('app').classList.remove('hide');$('atu').textContent='atualizado às '+new Date().toLocaleTimeString('pt-BR');desenhar();});
+ return rpc($('jogo').value+'_painel',{p_chave:chave}).then(function(d){data=d;$('login').classList.add('hide');$('app').classList.remove('hide');$('atu').textContent='atualizado às '+new Date().toLocaleTimeString('pt-BR');desenhar();});
 }
 function turmas(){var s=[];data.forEach(function(a){if(s.indexOf(a.turma)<0)s.push(a.turma);});return s.sort(function(a,b){return ORD.indexOf(a)-ORD.indexOf(b);});}
 function desenhar(){
@@ -93,7 +93,7 @@ function lista(){
   var ok=a.partidas>0;
   return '<tr><td>'+esc(a.nome)+' <span class="sub mt">'+esc(tl(a.turma))+'</span></td><td>'+esc(tl(a.turma))+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ jogou ('+a.partidas+'x)':'pendente')+'</td><td class="n">'+(ok?a.pontos:'')+'</td><td class="n">'+(ok?a.erros:'')+'</td><td class="sub">'+hora(a.ultima)+'</td></tr>';}).join('');
 }
-$('filtro').onchange=lista;
+$('filtro').onchange=lista;$('jogo').onchange=function(){carregar().catch(function(){$('atu').textContent='falha ao carregar';});};
 $('copiar').onclick=function(){
  var t=data.filter(function(a){return a.partidas===0&&(turma==='todas'||a.turma===turma);}),txt=t.map(function(a){return tl(a.turma)+' - '+a.nome;}).join('\n');
  function ok(){$('cm').textContent=t.length+' pendentes copiados';}
